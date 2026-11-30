@@ -72,7 +72,7 @@ jobs:
       - name: Test with Cypress
         id: test
         run: |
-          npx cypress run --component --headed --browser chrome
+          npx cypress run --component --browser electron
 
       # - name: Sets Codecov branch name
       #   run: |
