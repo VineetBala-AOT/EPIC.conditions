@@ -7,7 +7,7 @@ export const REPORT_TYPES = [
 ];
 
 export const REPORT_PHASES = [
-  "Phase-Agnostic (submittable at any point)",
+  "Any Phase as Required",
   "Post-Issuance",
   "Pre-Construction",
   "Construction",

@@ -33,23 +33,48 @@ class ConditionApprovalService:
         approval-toggle on a management plan, IEM terms package, report, or report
         submission so the flag always reflects the combined state.
         """
-        condition = Condition.query.get(condition_id)
+        # Lock the condition row for the rest of this transaction. Packages are often
+        # approved by several concurrent requests (e.g. the web app's per-phase
+        # "Confirm" PATCHes every submission in parallel). Without the lock, each
+        # request recomputes while the others' approvals are still uncommitted, so
+        # every request sees some package as unapproved and the flag ends up False
+        # even though everything is approved. With it, concurrent recomputes for the
+        # same condition run one at a time, and the last one reads the others'
+        # committed changes (READ COMMITTED takes a fresh snapshot per statement).
+        # The caller's own pending changes are autoflushed by this query first.
+        condition = (
+            Condition.query.filter_by(id=condition_id)
+            .with_for_update()
+            .populate_existing()
+            .one_or_none()
+        )
         if not condition:
             return
 
         all_approved = True
 
+        # populate_existing() so package objects already loaded in this session are
+        # refreshed from the DB (i.e. see approvals other requests just committed)
+        # rather than served from the session's possibly-stale identity map.
         if condition.requires_management_plan:
-            plans = ManagementPlan.query.filter_by(condition_id=condition_id).all()
+            plans = (
+                ManagementPlan.query.filter_by(condition_id=condition_id)
+                .populate_existing()
+                .all()
+            )
             all_approved = all_approved and bool(plans) and all(p.is_approved for p in plans)
 
         if condition.requires_iem_terms:
-            terms = IEMTerms.query.filter_by(condition_id=condition_id).all()
+            terms = IEMTerms.query.filter_by(condition_id=condition_id).populate_existing().all()
             all_approved = all_approved and bool(terms) and all(t.is_approved for t in terms)
 
         if condition.requires_report:
-            reports = Report.query.filter_by(condition_id=condition_id).all()
-            submissions = [s for r in reports for s in r.submissions]
+            submissions = (
+                ReportSubmission.query.join(Report, ReportSubmission.report_id == Report.id)
+                .filter(Report.condition_id == condition_id)
+                .populate_existing()
+                .all()
+            )
             all_approved = all_approved and bool(submissions) and all(s.is_approved for s in submissions)
 
         # If the condition requires no package types at all, there is nothing in the

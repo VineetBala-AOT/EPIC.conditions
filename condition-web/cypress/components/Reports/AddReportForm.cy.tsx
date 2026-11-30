@@ -56,11 +56,11 @@ describe("AddReportForm", () => {
       "Within 30 days of a contact change"
     );
 
-    // Check "Construction", then uncheck it, then check "Phase-Agnostic" —
+    // Check "Construction", then uncheck it, then check "Any Phase as Required" —
     // exercises both the add and remove branches of the phase toggle
     cy.contains("Construction").click();
     cy.contains("Construction").click();
-    cy.contains("Phase-Agnostic (submittable at any point)").click();
+    cy.contains("Any Phase as Required").click();
 
     cy.contains("Save Report").click();
 
@@ -155,7 +155,7 @@ describe("AddReportForm", () => {
       "Within 30 days after each quarter"
     );
 
-    cy.contains("Phase-Agnostic (submittable at any point)").click();
+    cy.contains("Any Phase as Required").click();
 
     cy.contains("Save Report").click();
 

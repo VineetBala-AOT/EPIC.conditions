@@ -226,7 +226,7 @@ def test_import_request_loads_reports_and_resolves_cross_condition_plan_link():
                             "recipients": [],
                             "submission_schedule": [
                                 {
-                                    "phase": "Phase-Agnostic (submittable at any point)",
+                                    "phase": "Any Phase as Required",
                                     "frequency": "As Needed",
                                     "timing": "Within 72 hours of non-compliance",
                                 }
