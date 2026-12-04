@@ -64,12 +64,16 @@ const ManagementPlanAccordion: React.FC<Props> = ({
 }) => {
   const queryClient = useQueryClient();
   const canManage = useHasAllowedRoles([KeycloakRoles.MANAGE_CONDITIONS]);
-  const [editMode, setEditMode] = useState(false);
-  const [planName, setPlanName] = useState(title);
+  // A newly created plan is saved with an empty name. Open its name field in edit
+  // mode by default so the user knows a name must be entered before confirming.
+  const hasSavedName = (attributes.name ?? "").trim() !== "";
+  const startInEditMode = !hasSavedName && canManage && !attributes.is_approved;
+  const [editMode, setEditMode] = useState(startInEditMode);
+  const [planName, setPlanName] = useState(attributes.name ?? "");
   const [expanded, setExpanded] = useState(false);
 
   const [isAnyRowEditing, setIsAnyRowEditing] = useState(false);
-  const [isEditingPlanName, setIsEditingPlanName] = useState(false);
+  const [isEditingPlanName, setIsEditingPlanName] = useState(startInEditMode);
   const [showEditingError, setShowEditingError] = useState(false);
   const [conditionAttributeError, setConditionAttributeError] = useState(false);
   const [isConsultationRequired, setIsConsultationRequired] = useState(false);
@@ -366,30 +370,41 @@ const ManagementPlanAccordion: React.FC<Props> = ({
     e.stopPropagation();
     e.preventDefault();
 
+    const currentApproval = attributes.is_approved;
+
+    // Name and required-attribute checks only apply when confirming (not when
+    // un-confirming), and both run so that both error messages can show together.
+    if (!currentApproval) {
+      const isNameMissing = !hasSavedName && planName.trim() === "";
+      const isValid = validateRequiredAttributes({
+          attributes: attributes.attributes || [],
+          isConsultationRequired,
+          isIEMRequired,
+          isManagementRequired,
+      });
+
+      setPlanNameError(isNameMissing);
+      setConditionAttributeError(!isValid);
+
+      if (isNameMissing || !isValid) {
+          if (isNameMissing) {
+            setEditMode(true);
+            setIsEditingPlanName(true);
+          }
+          setShowEditingError(false);
+          return;
+      }
+    }
+
     if (isAnyRowEditing || isEditingPlanName) {
         setShowEditingError(true);
         return;
     }
 
     setShowEditingError(false);
-
-    const allAttributes = attributes.attributes || [];
-
-    const isValid = validateRequiredAttributes({
-        attributes: allAttributes,
-        isConsultationRequired,
-        isIEMRequired,
-        isManagementRequired,
-    });
-    
-    if (!isValid) {
-        setConditionAttributeError(true);
-        return;
-    }
-
+    setPlanNameError(false);
     setConditionAttributeError(false);
 
-    const currentApproval = attributes.is_approved;
     // The backend recomputes condition.is_condition_attributes_approved from
     // every required package type whenever a plan's approval changes; the
     // CONDITIONSDETAIL invalidation inside usePatchManagementPlan refreshes it
@@ -452,10 +467,20 @@ const ManagementPlanAccordion: React.FC<Props> = ({
                               variant="outlined"
                               fullWidth
                               value={planName}
-                              onChange={(e) => setPlanName(e.target.value)}
+                              placeholder="Enter Management Plan name"
+                              error={planNameError}
+                              onChange={(e) => {
+                                setPlanName(e.target.value);
+                                if (planNameError && e.target.value.trim() !== "") {
+                                  setPlanNameError(false);
+                                }
+                              }}
                               onClick={(e) => e.stopPropagation()}
                               onFocus={(e) => e.stopPropagation()}
                               sx={{
+                              // epic.theme gives every FormControl a 1.5rem bottom margin,
+                              // which pushes the error message too far below the field.
+                              marginBottom: 0,
                               "& .MuiOutlinedInput-root": {
                                   borderRadius: "4px",
                                   height: "40px",
@@ -490,23 +515,14 @@ const ManagementPlanAccordion: React.FC<Props> = ({
                               </Button>
                           )}
                           </Box>
-                          {planNameError && (
-                            <Box
-                              sx={{
-                                display: "flex",
-                                flexDirection: "row",
-                                marginTop: "-15px",
-                                color: "#CE3E39",
-                                fontSize: "14px",
-                              }}
-                            >
-                              Please enter a Management Plan Name.
-                            </Box>
-                          )}
+                          <ErrorMessage
+                            visible={planNameError}
+                            message="Please enter a Management Plan name."
+                          />
                       </Box>
                   ) : (
                   <Box display="flex" alignItems="center" gap={1}>
-                      <Typography fontWeight="bold">{planName}</Typography>
+                      <Typography fontWeight="bold">{planName || title}</Typography>
                       {canManage && expanded && !attributes.is_approved && (
                       <Button
                           variant="contained"
