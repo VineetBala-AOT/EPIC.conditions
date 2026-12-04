@@ -129,11 +129,12 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             return;
         }
 
-        const match = new RegExp(/^(.+?) (Days|Month\(s\)|Year\(s\)) (After|Before|Prior to)$/).exec(value);
+        // Direction is optional, so both "60 Days Before" and "60 Days" are valid.
+        const match = new RegExp(/^(.+?) (Days|Month\(s\)|Year\(s\))(?: (After|Before|Prior to))?$/).exec(value);
         if (match) {
             const [, parsedValue, parsedUnit, parsedDirection] = match;
             setTimeUnit(parsedUnit);
-            setTimeDirection(parsedDirection);
+            setTimeDirection(parsedDirection ?? "");
 
             const predefinedValues = TIME_VALUES[parsedUnit as keyof typeof TIME_VALUES]?.map((opt) => opt.value) || [];
             if (predefinedValues.includes(parsedValue)) {
@@ -162,9 +163,14 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             if (timeUnit === "N/A") {
                 setValue(timeUnit); // Only set the time unit
             } else {
-                const value = customTimeValue || timeValue;
-                if (value && timeDirection) {
-                    setValue(`${value} ${timeUnit} ${timeDirection}`);
+                // Time Unit + Time Value is enough to save; Direction is optional.
+                const value = timeValue === "Other" ? customTimeValue.trim() : timeValue;
+                if (value) {
+                    setValue(
+                        timeDirection
+                            ? `${value} ${timeUnit} ${timeDirection}`
+                            : `${value} ${timeUnit}`
+                    );
                 }
             }
         }
