@@ -16,7 +16,10 @@ import { SelectChangeEvent } from "@mui/material/Select";
 import { CONDITION_KEYS, SELECT_OPTIONS, TIME_UNITS, TIME_VALUES } from "./Constants";
 import ChipInput from "../../Shared/Chips/ChipInput";
 import AddIcon from '@mui/icons-material/Add';
+import CloseIcon from '@mui/icons-material/Close';
 import { createTheme, ThemeProvider } from "@mui/material/styles";
+
+const NO_DIRECTION = "__none__";
 
 type DynamicFieldRendererProps = {
     editMode: boolean;
@@ -67,6 +70,7 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     const [dynamicSubmissionWidth, setDynamicSubmissionWidth] = useState<number>(100);
     const [dynamicWidth, setDynamicWidth] = useState<number>(100);
     const textRef = useRef<HTMLDivElement>(null);
+    const lastEmittedTimeRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (textRef.current) {
@@ -122,6 +126,7 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         if (attributeData.key !== CONDITION_KEYS.TIME_ASSOCIATED_WITH_SUBMISSION_MILESTONE) return;
         const value = attributeData.value?.trim();
         if (!value) return;
+        if (value === lastEmittedTimeRef.current) return;
 
         if (value === "N/A") {
             setTimeUnit("N/A");
@@ -159,30 +164,54 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
     const { setValue } = attributeData;
     useEffect(() => {
-        if (timeUnit) {
-            if (timeUnit === "N/A") {
-                setValue(timeUnit); // Only set the time unit
-            } else {
-                // Time Unit + Time Value is enough to save; Direction is optional.
-                const value = timeValue === "Other" ? customTimeValue.trim() : timeValue;
-                if (value) {
-                    setValue(
-                        timeDirection
-                            ? `${value} ${timeUnit} ${timeDirection}`
-                            : `${value} ${timeUnit}`
-                    );
-                }
-            }
+        if (attributeData.key !== CONDITION_KEYS.TIME_ASSOCIATED_WITH_SUBMISSION_MILESTONE) return;
+        if (!timeUnit) return;
+
+        let next: string;
+        if (timeUnit === "N/A") {
+            next = "N/A";
+        } else {
+            // Time Unit + Time Value is enough to save; Direction is optional.
+            const value = timeValue === "Other" ? customTimeValue.trim() : timeValue;
+            // Emit "" while the Time Value is incomplete so a stale value is never saved.
+            next = !value
+                ? ""
+                : timeDirection
+                ? `${value} ${timeUnit} ${timeDirection}`
+                : `${value} ${timeUnit}`;
         }
-    }, [timeValue, timeUnit, timeDirection, customTimeValue, setValue]);
+        lastEmittedTimeRef.current = next;
+        setValue(next);
+    }, [attributeData.key, timeValue, timeUnit, timeDirection, customTimeValue, setValue]);
+
     const handleTimeUnitChange = (e: SelectChangeEvent<string>) => {
         const selectedUnit = e.target.value;
+        if (selectedUnit === timeUnit) return;
         setTimeUnit(selectedUnit);
-    
-        // If 'N/A' is selected, set timeValue to 'na', otherwise reset it
+
+        // The Time Value options differ per unit, so clear the previous selection.
+        setCustomTimeValue("");
         if (selectedUnit === "N/A") {
             setTimeValue("na");
+            setTimeDirection("");
+        } else {
+            setTimeValue("");
         }
+    };
+
+    const handleTimeDirectionChange = (e: SelectChangeEvent<string>) => {
+        const selected = e.target.value;
+        setTimeDirection(selected === NO_DIRECTION ? "" : selected);
+    };
+
+    const timeFieldSx = {
+        fontSize: "inherit",
+        lineHeight: "inherit",
+        width: editMode ? "30%" : "100%",
+        "& .MuiSelect-select": {
+            padding: "8px",
+        },
+        marginBottom: "10px",
     };
 
     if (attributeData.key === CONDITION_KEYS.TIME_ASSOCIATED_WITH_SUBMISSION_MILESTONE) {
@@ -193,20 +222,13 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     flexDirection: "column",
                 }}
             >
+                {/* Always three fields: Time Unit, Time Value, Direction. */}
                 <Select
                     value={timeUnit}
                     onChange={handleTimeUnitChange}
                     displayEmpty
                     fullWidth
-                    sx={{
-                        fontSize: "inherit",
-                        lineHeight: "inherit",
-                        width: editMode ? "30%" : "100%",
-                        "& .MuiSelect-select": {
-                            padding: "8px",
-                        },
-                        marginBottom: "10px",
-                    }}
+                    sx={timeFieldSx}
                 >
                     <MenuItem value="" disabled sx={{ fontFamily: 'BC Sans' }}>
                         Select Time Unit
@@ -217,80 +239,90 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         </MenuItem>
                     ))}
                 </Select>
-                <ThemeProvider theme={theme}>
-                    <Select
-                        value={timeValue}
-                        onChange={(e) => setTimeValue(e.target.value)}
-                        displayEmpty
-                        fullWidth
-                        disabled={!timeUnit || timeUnit === "N/A"} 
-                        sx={{
-                            fontSize: "inherit",
-                            lineHeight: "inherit",
-                            width: editMode ? "30%" : "100%",
-                            "& .MuiSelect-select": {
-                                padding: "8px",
-                            },
-                            marginBottom: "10px",
-                        }}
-                    >
-                        <MenuItem value="" disabled sx={{ fontFamily: 'BC Sans' }}>
-                            Select Time Value
-                        </MenuItem>
-                        {timeValue && !timeUnit && (
-                            <MenuItem key="partial" value={timeValue}>{timeValue}</MenuItem>
-                        )}
-                        {timeUnit === "N/A" ? (
-                            <MenuItem key="na" value="na">
-                                N/A
-                            </MenuItem>
-                        ) : (
-                            TIME_VALUES[timeUnit as keyof typeof TIME_VALUES]?.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {option.label}
-                                </MenuItem>
-                            ))
-                        )}
-                    </Select>
-                </ThemeProvider>
-                <ThemeProvider theme={theme}>
-                    <Select
-                        value={timeDirection}
-                        onChange={(e) => setTimeDirection(e.target.value)}
-                        displayEmpty
-                        fullWidth
-                        disabled={!timeUnit || timeUnit === "N/A"}
-                        sx={{
-                            fontSize: "inherit",
-                            lineHeight: "inherit",
-                            width: editMode ? "30%" : "100%",
-                            "& .MuiSelect-select": {
-                            padding: "8px",
-                            },
-                            marginBottom: "10px",
-                        }}
-                        >
-                        <MenuItem value="" disabled sx={{ fontFamily: 'BC Sans' }}>
-                            Select Direction
-                        </MenuItem>
-                        <MenuItem value="After">After</MenuItem>
-                        <MenuItem value="Before">Before</MenuItem>
-                        <MenuItem value="Prior to">Prior to</MenuItem>
-                    </Select>
-                </ThemeProvider>
                 {timeValue === "Other" ? (
+                    // "Other" swaps the Time Value dropdown for a text box in the same
+                    // spot; the button returns to the list of values.
                     <TextField
                         value={customTimeValue}
                         onChange={(e) => setCustomTimeValue(e.target.value)}
                         placeholder="Please specify"
                         size="small"
                         fullWidth
+                        autoFocus
                         sx={{
                             flex: "0 0 auto",
                             width: editMode ? "30%" : "100%",
+                            marginBottom: "10px",
+                        }}
+                        InputProps={{
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <IconButton
+                                        size="small"
+                                        aria-label="Choose from list"
+                                        title="Choose from list"
+                                        onClick={() => {
+                                            setTimeValue("");
+                                            setCustomTimeValue("");
+                                        }}
+                                    >
+                                        <CloseIcon fontSize="small" />
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
                         }}
                     />
-                ) : null}
+                ) : (
+                    <ThemeProvider theme={theme}>
+                        <Select
+                            value={timeValue}
+                            onChange={(e) => setTimeValue(e.target.value)}
+                            displayEmpty
+                            fullWidth
+                            disabled={!timeUnit || timeUnit === "N/A"}
+                            sx={timeFieldSx}
+                        >
+                            <MenuItem value="" disabled sx={{ fontFamily: 'BC Sans' }}>
+                                Select Time Value
+                            </MenuItem>
+                            {/* Legacy values saved without a unit (e.g. just "60"). */}
+                            {timeValue && !timeUnit && (
+                                <MenuItem key="partial" value={timeValue}>{timeValue}</MenuItem>
+                            )}
+                            {timeUnit === "N/A" ? (
+                                <MenuItem key="na" value="na">
+                                    N/A
+                                </MenuItem>
+                            ) : (
+                                TIME_VALUES[timeUnit as keyof typeof TIME_VALUES]?.map((option) => (
+                                    <MenuItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </MenuItem>
+                                ))
+                            )}
+                        </Select>
+                    </ThemeProvider>
+                )}
+                <ThemeProvider theme={theme}>
+                    <Select
+                        value={timeDirection}
+                        onChange={handleTimeDirectionChange}
+                        displayEmpty
+                        fullWidth
+                        disabled={!timeUnit || timeUnit === "N/A"}
+                        sx={timeFieldSx}
+                    >
+                        <MenuItem value="" disabled sx={{ fontFamily: 'BC Sans' }}>
+                            Select Direction (optional)
+                        </MenuItem>
+                        <MenuItem value={NO_DIRECTION}>
+                            <em>None</em>
+                        </MenuItem>
+                        <MenuItem value="After">After</MenuItem>
+                        <MenuItem value="Before">Before</MenuItem>
+                        <MenuItem value="Prior to">Prior to</MenuItem>
+                    </Select>
+                </ThemeProvider>
             </Box>
         );
     }
