@@ -19,8 +19,6 @@ import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 
-const NO_DIRECTION = "__none__";
-
 type DynamicFieldRendererProps = {
     editMode: boolean;
     attributeData: {
@@ -199,10 +197,6 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         }
     };
 
-    const handleTimeDirectionChange = (e: SelectChangeEvent<string>) => {
-        const selected = e.target.value;
-        setTimeDirection(selected === NO_DIRECTION ? "" : selected);
-    };
 
     const timeFieldSx = {
         fontSize: "inherit",
@@ -306,17 +300,18 @@ const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 <ThemeProvider theme={theme}>
                     <Select
                         value={timeDirection}
-                        onChange={handleTimeDirectionChange}
+                        onChange={(e) => setTimeDirection(e.target.value)}
                         displayEmpty
+                        renderValue={(selected) => selected || "Select Direction"}
                         fullWidth
                         disabled={!timeUnit || timeUnit === "N/A"}
                         sx={timeFieldSx}
                     >
-                        <MenuItem value="" disabled sx={{ fontFamily: 'BC Sans' }}>
-                            Select Direction (optional)
-                        </MenuItem>
-                        <MenuItem value={NO_DIRECTION}>
-                            <em>None</em>
+                        {/* Direction is optional: the blank option clears it. "Select
+                            Direction" is shown only in the closed box (renderValue),
+                            not as an item in the open list. */}
+                        <MenuItem value="" aria-label="No direction">
+                            &nbsp;
                         </MenuItem>
                         <MenuItem value="After">After</MenuItem>
                         <MenuItem value="Before">Before</MenuItem>
