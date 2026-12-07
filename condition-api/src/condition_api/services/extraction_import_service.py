@@ -260,15 +260,16 @@ class ExtractionImportService:
     def _format_submission_time(deliverable: dict[str, Any]) -> str | None:
         """Combine submission_time_value/unit/direction into e.g. '60 Days Before'.
 
-        Matches the "{value} {Days|Month(s)|Year(s)} {After|Before|Prior to}"
-        format that condition-web's DynamicFieldRenderer parses back apart.
+        Matches the "{value} {Days|Month(s)|Year(s)}[ {After|Before|Prior to}]"
+        format that condition-web's DynamicFieldRenderer parses back apart. The
+        direction is optional, so '60 Days' is returned when it is missing.
         """
         value = deliverable.get("submission_time_value")
         unit = deliverable.get("submission_time_unit")
         direction = deliverable.get("submission_time_direction")
-        if value is None or not unit or not direction:
+        if value is None or not unit:
             return None
-        return f"{value} {unit} {direction}"
+        return f"{value} {unit} {direction}" if direction else f"{value} {unit}"
 
     @staticmethod
     def _serialize_attribute_value(value: Any) -> str | None:
