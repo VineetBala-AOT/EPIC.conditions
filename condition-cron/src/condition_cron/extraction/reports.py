@@ -27,7 +27,7 @@ REPORT_SUBTYPES = [
 # ConditionAttribute/Reports/constants.ts — phase/frequency columns are
 # unconstrained strings, so a mismatch here silently breaks the staff-facing
 # dropdowns (imported value won't match any option, renders blank).
-REPORT_FREQUENCIES = ["As Needed", "One Time", "Annually", "Semi-Annually", "Quarterly", "Monthly", "Weekly", "Other"]
+REPORT_FREQUENCIES = ["As Needed", "One Time", "Monthly", "Quarterly", "Semi-Annually", "Annually", "Other"]
 
 # Report phases are not hardcoded here: they are read from condition.report_phases
 # (see db_service.get_active_report_phases) once per document, and passed in as
@@ -311,7 +311,8 @@ def extract_report_info_using_gpt(condition_text: str, report_phases: List[str])
                                     "'One Time' for a single submission tied to a milestone or phase. Use "
                                     "'Annually', 'Semi-Annually', 'Quarterly', or 'Monthly' for a fixed "
                                     "recurring schedule. Use 'Other' for any report type whose schedule "
-                                    "doesn't fit the above — describe the actual schedule in 'timing' instead."
+                                    "doesn't fit the above (e.g. weekly, or every two years) — describe the "
+                                    "actual schedule in 'timing' instead."
                                 ),
                               },
                               "timing": {

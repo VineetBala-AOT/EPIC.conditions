@@ -165,6 +165,30 @@ describe("AddReportForm", () => {
     cy.get('li[role="option"]').contains("Quarterly").should("exist");
   });
 
+  it("offers Monthly and Semi-Annually, in the agreed order, for every report type", () => {
+    const expected = ["As Needed", "One Time", "Monthly", "Quarterly", "Semi-Annually", "Annually", "Other"];
+    const reportTypes = [
+      "Management Plan Associated Report",
+      "Compliance Notification",
+      "Compliance Self-Report",
+      "Project Status Notification",
+      "Monitoring/Technical Report",
+    ];
+    mountForm();
+
+    reportTypes.forEach((reportType) => {
+      cy.get(".MuiSelect-select").first().click();
+      cy.get('li[role="option"]').contains(reportType).click();
+
+      cy.contains("Select frequency...").click();
+      // Skip the disabled "Select frequency..." placeholder.
+      cy.get('li[role="option"]:not(.Mui-disabled)').then(($options) => {
+        expect([...$options].map((o) => o.innerText.trim())).to.deep.equal(expected);
+      });
+      cy.get("body").type("{esc}");
+    });
+  });
+
   it("reveals a Report Title field (without Linked Management Plan) and submits a valid Monitoring/Technical Report", () => {
     mountForm();
 

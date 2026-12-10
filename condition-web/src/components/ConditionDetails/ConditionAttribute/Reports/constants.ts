@@ -17,24 +17,21 @@ export const REPORT_TYPES = [
 // Report phases are not hardcoded: they come from the API (GET /reports/phases,
 // see useGetReportPhases), which reads the report_phases table.
 
-export const REPORT_FREQUENCIES = [
+// Frequencies offered in the Reports drop-downs, in display order (most to
+// least frequent, then Other). Every report type currently offers the same list.
+const FREQUENCY_OPTIONS = [
   { value: "As Needed", label: "As Needed" },
   { value: "One Time", label: "One Time" },
-  { value: "Annually", label: "Annually" },
-  { value: "Semi-Annually", label: "Semi-Annually" },
-  { value: "Quarterly", label: "Quarterly" },
   { value: "Monthly", label: "Monthly" },
-  { value: "Weekly", label: "Weekly" },
+  { value: "Quarterly", label: "Quarterly" },
+  { value: "Semi-Annually", label: "Semi-Annually" },
+  { value: "Annually", label: "Annually" },
   { value: "Other", label: "Other" },
 ];
 
-export const PSN_FREQUENCIES = [
-  { value: "As Needed", label: "As Needed" },
-  { value: "One Time", label: "One Time" },
-  { value: "Annually", label: "Annually" },
-  { value: "Quarterly", label: "Quarterly" },
-  { value: "Other", label: "Other" },
-];
+export const REPORT_FREQUENCIES = FREQUENCY_OPTIONS;
+
+export const PSN_FREQUENCIES = FREQUENCY_OPTIONS;
 
 export const getFrequencies = (reportType: string) => {
   if (reportType === PSN_TYPE) return PSN_FREQUENCIES;
@@ -45,37 +42,13 @@ export const getFrequencies = (reportType: string) => {
   return REPORT_FREQUENCIES;
 };
 
-export const MANAGEMENT_PLAN_FREQUENCIES = [
-  { value: "As Needed", label: "As Needed" },
-  { value: "One Time", label: "One Time" },
-  { value: "Annually", label: "Annually" },
-  { value: "Quarterly", label: "Quarterly" },
-  { value: "Other", label: "Other" },
-];
+export const MANAGEMENT_PLAN_FREQUENCIES = FREQUENCY_OPTIONS;
 
-export const COMPLIANCE_SELF_REPORT_FREQUENCIES = [
-  { value: "As Needed", label: "As Needed" },
-  { value: "One Time", label: "One Time" },
-  { value: "Annually", label: "Annually" },
-  { value: "Quarterly", label: "Quarterly" },
-  { value: "Other", label: "Other" },
-];
+export const COMPLIANCE_SELF_REPORT_FREQUENCIES = FREQUENCY_OPTIONS;
 
-export const MONITORING_TECHNICAL_FREQUENCIES = [
-  { value: "As Needed", label: "As Needed" },
-  { value: "One Time", label: "One Time" },
-  { value: "Annually", label: "Annually" },
-  { value: "Quarterly", label: "Quarterly" },
-  { value: "Other", label: "Other" },
-];
+export const MONITORING_TECHNICAL_FREQUENCIES = FREQUENCY_OPTIONS;
 
-export const COMPLIANCE_NOTIFICATION_FREQUENCIES = [
-  { value: "As Needed", label: "As Needed" },
-  { value: "One Time", label: "One Time" },
-  { value: "Annually", label: "Annually" },
-  { value: "Quarterly", label: "Quarterly" },
-  { value: "Other", label: "Other" },
-];
+export const COMPLIANCE_NOTIFICATION_FREQUENCIES = FREQUENCY_OPTIONS;
 
 export const PSN_SUBMISSION_TYPES = [
   { value: "Primary Contact Notification", label: "Primary Contact Notification" },
