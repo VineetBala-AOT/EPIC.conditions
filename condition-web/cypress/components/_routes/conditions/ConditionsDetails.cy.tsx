@@ -17,7 +17,8 @@ import {
     mockStaffUser,
     mockSingleCondition,
     mockSingleConditionWithReport,
-    mockReports
+    mockReports,
+    mockReportPhases
 } from "../../../utils/mockConstants";
 import { ThemeProvider } from '@mui/material/styles';
 import { theme } from "../../../../src/styles/theme";
@@ -208,6 +209,8 @@ describe("conditions details page", () => {
         `${AppConfig.apiUrl}/reports/condition/999`,
         { body: mockReports }
     ).as("getReports");
+
+    cy.intercept("GET", `${AppConfig.apiUrl}/reports/phases`, { body: mockReportPhases }).as("getReportPhases");
 
     mountDefaultPage();
 

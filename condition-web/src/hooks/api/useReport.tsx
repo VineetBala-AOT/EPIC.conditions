@@ -6,6 +6,22 @@ import { useInvalidateConditionApprovalCaches } from "./useInvalidateConditionAp
 import { Options } from "./types";
 
 const REPORTS_KEY = "reports";
+const REPORT_PHASES_KEY = "report-phases";
+
+const fetchReportPhases = async () => {
+  const data = await submitRequest<{ phases: string[] }>({ url: "/reports/phases" });
+  return data.phases;
+};
+
+/** Active report phases, in chronological order, from the report_phases table. */
+export const useGetReportPhases = () =>
+  useQuery({
+    queryKey: [REPORT_PHASES_KEY],
+    queryFn: fetchReportPhases,
+    ...defaultUseQueryOptions,
+    // Reference data that rarely changes: fetch once per session.
+    staleTime: Infinity,
+  });
 
 const fetchReports = (conditionId: number) =>
   submitRequest<ReportModel[]>({ url: `/reports/condition/${conditionId}` });

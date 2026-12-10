@@ -7,12 +7,12 @@ import {
 import { ConditionModel } from "@/models/Condition";
 import { ReportModel } from "@/models/ConditionAttribute";
 import {
+  useGetReportPhases,
   useGetReports,
   useRemoveReport,
 } from "@/hooks/api/useReport";
 import { notify } from "@/components/Shared/Snackbar/snackbarStore";
 import ReportPhaseAccordion, { PhaseRow } from "./ReportPhaseAccordion";
-import { PHASE_ORDER } from "./constants";
 import DeleteConfirmationModal from "../ManagementPlan/DeleteConfirmationModal";
 
 type Props = {
@@ -26,6 +26,8 @@ const ReportsSection = memo(({ condition, onEmpty }: Props) => {
   const conditionId = condition.condition_id;
 
   const { data: reports = [], isLoading, refetch } = useGetReports(conditionId);
+  // Chronological order for grouping. If it can't load, phases still show, sorted by name.
+  const { data: phaseOrder = [] } = useGetReportPhases();
 
   const { mutateAsync: removeReport } = useRemoveReport(conditionId, {
     onSuccess: () => {
@@ -75,8 +77,8 @@ const ReportsSection = memo(({ condition, onEmpty }: Props) => {
   });
 
   const sortedPhases = [
-    ...PHASE_ORDER.filter((p) => phaseMap[p]),
-    ...Object.keys(phaseMap).filter((p) => !PHASE_ORDER.includes(p)).sort(),
+    ...phaseOrder.filter((p) => phaseMap[p]),
+    ...Object.keys(phaseMap).filter((p) => !phaseOrder.includes(p)).sort(),
   ];
 
   return (
