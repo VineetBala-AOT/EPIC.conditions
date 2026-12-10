@@ -15,6 +15,7 @@ from condition_api.models.management_plan import ManagementPlan
 from condition_api.models.report import Report
 from condition_api.models.report_submission import ReportSubmission
 from condition_api.models.subcondition import Subcondition
+from condition_api.services.report_service import validate_report_phases
 from condition_api.utils.enums import ConditionType, MANAGEMENT_PLAN_ASSOCIATED_REPORT_TYPE
 
 
@@ -232,7 +233,11 @@ class ExtractionImportService:
             condition.requires_report = True
 
             report_title = report_data.get("report_title")
-            for schedule_entry in report_data.get("submission_schedule", []):
+            schedule = report_data.get("submission_schedule", [])
+            # Fail the import with a clear message (not a foreign-key IntegrityError)
+            # if extraction produced a phase that isn't in report_phases.
+            validate_report_phases(entry.get("phase") for entry in schedule)
+            for schedule_entry in schedule:
                 db.session.add(ReportSubmission(
                     report_id=report.id,
                     phase=schedule_entry.get("phase"),

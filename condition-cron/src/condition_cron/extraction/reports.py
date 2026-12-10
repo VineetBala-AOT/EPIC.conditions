@@ -3,9 +3,10 @@
 import json
 import logging
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from condition_cron.extraction.client import get_openai_client
+from condition_cron.services.db_service import get_active_report_phases
 
 logger = logging.getLogger(__name__)
 
@@ -28,19 +29,12 @@ REPORT_SUBTYPES = [
 # dropdowns (imported value won't match any option, renders blank).
 REPORT_FREQUENCIES = ["As Needed", "One Time", "Annually", "Semi-Annually", "Quarterly", "Monthly", "Weekly", "Other"]
 
-# Must match condition-web's REPORT_PHASES in the same file. Order matters — it
-# drives the "Add Report" phase dropdown order and phase-grouping/display order
-# in condition-web (see PHASE_ORDER), and is used below as the chronological
-# phase sequence for "X days prior to <phase>" reasoning.
-REPORT_PHASES = [
-    "Any Phase as Required",
-    "Post-Issuance",
-    "Pre-Construction",
-    "Construction",
-    "Operations",
-    "Closure",
-    "Post-Closure",
-]
+# Report phases are not hardcoded here: they are read from condition.report_phases
+# (see db_service.get_active_report_phases) once per document, and passed in as
+# the allowed values for each submission's "phase". The prompt's phase sequence
+# is built from that list too, but its examples and phase explanations still
+# name specific phases (Commissioning, Decommissioning, ...); review them if a
+# phase is renamed or added in that table.
 
 
 def report_submission_required(input_condition_text: str) -> bool:
@@ -130,7 +124,10 @@ def report_submission_required(input_condition_text: str) -> bool:
     return False
 
 
-def extract_report_info_using_gpt(condition_text: str) -> str:
+def extract_report_info_using_gpt(condition_text: str, report_phases: List[str]) -> str:
+
+  # Chronological order, as stored in report_phases; "Any Phase as Required" isn't a point in time.
+  phase_sequence = ", ".join(p for p in report_phases if p != "Any Phase as Required")
 
   tools = [
     {
@@ -265,19 +262,18 @@ def extract_report_info_using_gpt(condition_text: str) -> str:
                           "properties": {
                               "phase": {
                                 "type": "string",
-                                "enum": REPORT_PHASES,
+                                "enum": report_phases,
                                 "description": (
                                     "The project phase DURING WHICH this submission occasion falls — i.e. "
                                     "the phase the project is actually in when the report is due, not "
                                     "necessarily the phase named in the timing language. The chronological "
-                                    "phase sequence is: Post-Issuance (right after the Certificate is "
-                                    "issued, before pre-construction work begins), Pre-Construction, "
-                                    "Construction, Operations, Closure, Post-Closure. For 'X days/months "
+                                    f"phase sequence is: {phase_sequence}. Post-Issuance is right after the "
+                                    "Certificate is issued, before pre-construction work begins. For 'X days/months "
                                     "prior to the start of <phase>' wording, the submission happens BEFORE "
                                     "<phase> begins, so use the phase immediately preceding <phase> in that "
                                     "sequence — e.g. 'at least 30 days prior to the start of Construction' "
                                     "is due during 'Pre-Construction', 'prior to the start of Operations' is "
-                                    "due during 'Construction', and 'prior to the start of Pre-Construction "
+                                    "due during 'Commissioning', and 'prior to the start of Pre-Construction "
                                     "activities' (or any requirement tied to the Certificate's issuance "
                                     "itself, e.g. a primary contact notification due shortly after the "
                                     "Certificate is issued) is due during 'Post-Issuance'. Do NOT apply this "
@@ -295,11 +291,13 @@ def extract_report_info_using_gpt(condition_text: str) -> str:
                                     "otherwise due after that phase has started. Use 'Any Phase as Required' "
                                     "when the report recurs continuously across all phases, or when it is "
                                     "event-triggered without a specific phase (e.g., a non-compliance "
-                                    "notification). Some certificates use the term 'Decommissioning' for "
-                                    "what this phase list calls 'Closure' — map 'commencement/suspension/"
-                                    "completion of Decommissioning' language onto 'Closure' (or, per the "
-                                    "preceding-phase rule above, 'Operations' for something due prior to the "
-                                    "start of Decommissioning)."
+                                    "notification). 'Commissioning' is the testing and start-up period "
+                                    "between the end of Construction and the start of Operations. 'Care and "
+                                    "Maintenance' is a period when Operations are temporarily suspended but the "
+                                    "project is kept in a safe, maintained state; use it for submissions "
+                                    "required DURING such a period. 'Decommissioning' is its own phase, "
+                                    "before Closure: map 'commencement/completion of Decommissioning' "
+                                    "language onto 'Decommissioning', NOT 'Closure'."
                                 ),
                               },
                               "frequency": {
@@ -353,10 +351,10 @@ def extract_report_info_using_gpt(condition_text: str) -> str:
 
   return completion.choices[0].message.tool_calls[0].function.arguments
 
-def extract_report_info(condition_text: str) -> Optional[str]:
+def extract_report_info(condition_text: str, report_phases: List[str]) -> Optional[str]:
     if report_submission_required(condition_text):
         logger.debug("This condition requires a report submission!")
-        return extract_report_info_using_gpt(condition_text)
+        return extract_report_info_using_gpt(condition_text, report_phases)
     else:
         logger.debug("This condition does not require a report submission.")
         return None
@@ -424,13 +422,19 @@ def _merge_duplicate_reports(reports: list) -> list:
 
     return [merged[key] for key in order]
 
-def extract_report_info_from_json(input_json: Dict[str, Any]) -> Dict[str, Any]:
+def extract_report_info_from_json(
+    input_json: Dict[str, Any], report_phases: Optional[List[str]] = None
+) -> Dict[str, Any]:
+    if report_phases is None:
+        # Read once per document, not per condition.
+        report_phases = get_active_report_phases()
+
     for condition in input_json.get("conditions", []):
         logger.info("Checking if condition %s requires report submission(s):", condition.get('condition_number'))
 
         condition_name = condition["condition_name"] + "\n\n" if condition["condition_name"] else ""
         condition_text = condition_name + condition["condition_text"]
-        report_info = extract_report_info(condition_text)
+        report_info = extract_report_info(condition_text, report_phases)
 
         if report_info is not None:
             condition["report_submissions"] = _merge_duplicate_reports(json.loads(report_info)["reports"])

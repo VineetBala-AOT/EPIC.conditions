@@ -31,14 +31,18 @@ import {
   useRemoveReportSubmission,
 } from "@/hooks/api/useReport";
 import { notify } from "@/components/Shared/Snackbar/snackbarStore";
-import { getFrequencies, PSN_SUBMISSION_TYPES, MT_TYPE } from "./constants";
+import {
+  getFrequencies,
+  PSN_SUBMISSION_TYPES,
+  PSN_TYPE,
+  CN_TYPE,
+  CSR_TYPE,
+  MP_TYPE,
+  MT_TYPE,
+} from "./constants";
 import { useHasAllowedRoles, KeycloakRoles } from "@/hooks/useAuthorization";
 import { BCDesignTokens } from "epic.theme";
 
-const PSN_TYPE = "Project Status Notification";
-const CN_TYPE = "Compliance Notification";
-const CSR_TYPE = "Compliance Self-Report";
-const MP_TYPE = "Management Plan Associated Report";
 const TIMING_PLACEHOLDER = "e.g. within 30 days after the issuance of this Certificate.";
 
 export type PhaseRow = ReportSubmissionModel & {

@@ -1,21 +1,52 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { mount } from "cypress/react18";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@mui/material/styles";
 import { theme } from "../../../src/styles/theme";
+import { AppConfig } from "../../../src/utils/config";
 import AddReportForm from "../../../src/components/ConditionDetails/ConditionAttribute/Reports/AddReportForm";
+import { mockReportPhases } from "../../utils/mockConstants";
+import { setupTokenStorage } from "../../utils/testUtils";
 
 type AddReportFormProps = ComponentProps<typeof AddReportForm>;
 
 describe("AddReportForm", () => {
+  // The phase checkboxes come from GET /reports/phases.
+  const withProviders = (children: ReactNode) => (
+    <ThemeProvider theme={theme}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        {children}
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+
+  beforeEach(() => {
+    // API requests need a stored access token.
+    setupTokenStorage();
+    cy.intercept("GET", `${AppConfig.apiUrl}/reports/phases`, { body: mockReportPhases }).as("getReportPhases");
+  });
+
   const mountForm = (props: Partial<AddReportFormProps> = {}) => {
     const onSave = cy.stub().as("onSave");
     const onCancel = cy.stub().as("onCancel");
-    mount(
-      <ThemeProvider theme={theme}>
-        <AddReportForm onSave={onSave} onCancel={onCancel} {...props} />
-      </ThemeProvider>
-    );
+    mount(withProviders(<AddReportForm onSave={onSave} onCancel={onCancel} {...props} />));
   };
+
+  it("lists the phases returned by the API, in order", () => {
+    mountForm();
+    cy.wait("@getReportPhases");
+
+    cy.get('input[type="checkbox"]').should("have.length", mockReportPhases.phases.length);
+    mockReportPhases.phases.forEach((phase) => cy.contains(phase).should("exist"));
+  });
+
+  it("shows an error when the phases cannot be loaded", () => {
+    cy.intercept("GET", `${AppConfig.apiUrl}/reports/phases`, { statusCode: 500 }).as("getReportPhasesFailed");
+    mountForm();
+    cy.wait("@getReportPhasesFailed");
+
+    cy.contains("Could not load the report phases. Please try again later.").should("exist");
+  });
 
   it("shows validation errors when saving with no fields filled", () => {
     mountForm();
@@ -112,11 +143,7 @@ describe("AddReportForm", () => {
 
   it("renders in embedded mode without Save/Cancel buttons and reports changes via onChange", () => {
     const onChange = cy.stub().as("onChange");
-    mount(
-      <ThemeProvider theme={theme}>
-        <AddReportForm embedded onChange={onChange} />
-      </ThemeProvider>
-    );
+    mount(withProviders(<AddReportForm embedded onChange={onChange} />));
 
     cy.contains("Save Report").should("not.exist");
     cy.contains("Cancel").should("not.exist");

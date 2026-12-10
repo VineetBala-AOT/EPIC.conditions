@@ -18,15 +18,16 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@/components/Shared/Icons/DeleteIcon";
 import { ManagementPlanModel } from "@/models/ConditionAttribute";
+import { useGetReportPhases } from "@/hooks/api/useReport";
 import {
-  PHASE_ORDER,
   getFrequencies,
   REPORT_TYPES,
   PSN_SUBMISSION_TYPES,
+  PSN_TYPE,
+  MP_TYPE,
   MT_TYPE,
 } from "./constants";
 
-const PSN_TYPE = "Project Status Notification";
 const TIMING_PLACEHOLDER = "e.g. within 30 days after the issuance of this Certificate.";
 
 export interface SubmissionEntry {
@@ -86,9 +87,14 @@ const AddReportForm = forwardRef<AddReportFormHandle, Props>(({
 }, ref) => {
   const [form, setForm] = useState<ReportFormValues>(defaultForm());
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const {
+    data: reportPhases = [],
+    isLoading: phasesLoading,
+    isError: phasesError,
+  } = useGetReportPhases();
 
   const isPSN = form.report_type === PSN_TYPE;
-  const isMP = form.report_type === "Management Plan Associated Report";
+  const isMP = form.report_type === MP_TYPE;
   const isMT = form.report_type === MT_TYPE;
   const frequencies = getFrequencies(form.report_type);
 
@@ -297,9 +303,15 @@ const AddReportForm = forwardRef<AddReportFormHandle, Props>(({
                 {errors[`phases_${i}`]}
               </FormHelperText>
             )}
+            {phasesLoading && (
+              <Typography fontSize="14px" color="text.secondary">Loading phases...</Typography>
+            )}
+            {phasesError && (
+              <FormHelperText error>Could not load the report phases. Please try again later.</FormHelperText>
+            )}
             <FormControl error={!!errors[`phases_${i}`]}>
               <FormGroup>
-                {PHASE_ORDER.map((phase) => (
+                {reportPhases.map((phase) => (
                   <FormControlLabel
                     key={phase}
                     control={

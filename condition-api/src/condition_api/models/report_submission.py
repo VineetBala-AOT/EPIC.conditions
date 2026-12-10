@@ -13,7 +13,12 @@ class ReportSubmission(BaseModel):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     report_id = Column(Integer, ForeignKey('condition.reports.id', ondelete='CASCADE'), nullable=False)
-    phase = Column(String, nullable=False)
+    # Must be a report_phases.name; renames there cascade here.
+    phase = Column(
+        String,
+        ForeignKey('condition.report_phases.name', onupdate='CASCADE'),
+        nullable=False
+    )
     frequency = Column(String, nullable=True)
     timing = Column(Text, nullable=True)
     condition_subsection = Column(Text, nullable=True)

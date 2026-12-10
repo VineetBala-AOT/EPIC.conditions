@@ -258,6 +258,22 @@ export const mockSingleConditionWithReport = {
   },
 };
 
+// Response of GET /reports/phases.
+export const mockReportPhases = {
+  phases: [
+    "Any Phase as Required",
+    "Post-Issuance",
+    "Pre-Construction",
+    "Construction",
+    "Commissioning",
+    "Operations",
+    "Care and Maintenance",
+    "Decommissioning",
+    "Closure",
+    "Post-Closure",
+  ],
+};
+
 export const mockReports = [
   {
     id: 501,
