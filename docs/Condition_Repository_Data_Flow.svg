@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="990" viewBox="0 0 1660 990" font-family="Segoe UI, Arial, sans-serif">
+  <!--
+    Data flow diagram for EPIC.conditions.
+    Dashed boxes are trust zones; every numbered arrow is described in
+    docs/Data_Flows.md (same numbers). Keep the numbers in sync with that
+    table. No lines cross; keep it that way when moving boxes.
+  -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4a5a"/>
+    </marker>
+    <style>
+      .zone { fill: none; stroke-width: 1.8; stroke-dasharray: 7 4; rx: 10; }
+      .zone-label { font-size: 14px; font-weight: 700; }
+      .box { stroke-width: 1.5; rx: 8; }
+      .title { font-size: 14.5px; font-weight: 700; fill: #1f2933; }
+      .sub { font-size: 11.5px; fill: #4a5563; }
+      .edge { fill: none; stroke: #3b4a5a; stroke-width: 1.6; marker-end: url(#arrow); }
+      .edge2 { fill: none; stroke: #3b4a5a; stroke-width: 1.6; marker-end: url(#arrow); marker-start: url(#arrow); }
+      .b circle { fill: #3b4a5a; stroke: #ffffff; stroke-width: 2; }
+      .b text { font-size: 12px; font-weight: 700; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+    </style>
+  </defs>
+
+  <rect width="1660" height="990" fill="#ffffff"/>
+
+  <!-- Heading -->
+  <text x="40" y="44" font-size="24" font-weight="700" fill="#1f2933">Condition Repository – Data flows</text>
+  <text x="40" y="68" font-size="13" fill="#4a5563">Trust zones and numbered data flows. Each number is described in docs/Data_Flows.md.</text>
+
+  <!-- ===== Trust zones ===== -->
+  <rect class="zone" x="20" y="96" width="1090" height="136" stroke="#52606d"/>
+  <text class="zone-label" x="34" y="116" fill="#52606d">BC Gov shared services</text>
+
+  <rect class="zone" x="20" y="330" width="210" height="280" stroke="#7b8794"/>
+  <text class="zone-label" x="34" y="597" fill="#52606d">Staff device</text>
+
+  <rect class="zone" x="20" y="630" width="210" height="190" stroke="#2f855a"/>
+  <text class="zone-label" x="34" y="650" fill="#2f855a">Consuming applications</text>
+
+  <rect class="zone" x="260" y="335" width="850" height="485" stroke="#b7791f"/>
+  <text class="zone-label" x="274" y="356" fill="#975a16">BC Gov OpenShift (Gold)</text>
+
+  <rect class="zone" x="260" y="870" width="260" height="100" stroke="#52606d"/>
+  <text class="zone-label" x="274" y="890" fill="#52606d">BC Gov shared service</text>
+
+  <rect class="zone" x="560" y="870" width="550" height="100" stroke="#52606d"/>
+  <text class="zone-label" x="640" y="890" fill="#52606d">EPIC applications</text>
+
+  <rect class="zone" x="1170" y="560" width="460" height="260" stroke="#0078d4"/>
+  <text class="zone-label" x="1184" y="581" fill="#0078d4">Microsoft Azure (EPIC.AI subscription)</text>
+
+  <!-- ===== Shared services ===== -->
+  <rect class="box" x="40" y="128" width="210" height="86" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="145" y="164" text-anchor="middle">Keycloak (SSO)</text>
+  <text class="sub" x="145" y="184" text-anchor="middle">IDIR login</text>
+
+  <rect class="box" x="300" y="128" width="210" height="86" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="405" y="164" text-anchor="middle">EPIC.centre</text>
+  <text class="sub" x="405" y="184" text-anchor="middle">login analytics</text>
+
+  <rect class="box" x="560" y="128" width="210" height="86" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="665" y="156" text-anchor="middle">EPIC.document API</text>
+  <text class="sub" x="665" y="176" text-anchor="middle">issues presigned URLs</text>
+  <text class="sub" x="665" y="193" text-anchor="middle">for object storage</text>
+
+  <rect class="box" x="820" y="128" width="270" height="86" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="955" y="156" text-anchor="middle">Object Storage (S3)</text>
+  <text class="sub" x="955" y="176" text-anchor="middle">BC Gov S3-compatible</text>
+  <text class="sub" x="955" y="193" text-anchor="middle">Stores certificate PDFs for extraction</text>
+
+  <!-- ===== Staff device ===== -->
+  <rect class="box" x="40" y="360" width="170" height="210" fill="#f5f7fa" stroke="#7b8794"/>
+  <circle cx="125" cy="420" r="15" fill="#3b82c4"/>
+  <path d="M96,462 a29,23 0 0 1 58,0 z" fill="#3b82c4"/>
+  <text class="title" x="125" y="492" text-anchor="middle">EAO staff</text>
+  <text class="sub" x="125" y="510" text-anchor="middle">web browser running</text>
+  <text class="sub" x="125" y="526" text-anchor="middle">the condition-web app</text>
+  <text class="sub" x="125" y="542" text-anchor="middle">IDIR login</text>
+
+  <!-- ===== Consumers ===== -->
+  <rect class="box" x="40" y="662" width="170" height="58" fill="#e3f4e6" stroke="#3f9a54"/>
+  <text class="title" x="125" y="686" text-anchor="middle">EPIC.submit</text>
+  <text class="sub" x="125" y="704" text-anchor="middle">plans &amp; reports</text>
+
+  <rect class="box" x="40" y="742" width="170" height="58" fill="#e3f4e6" stroke="#3f9a54"/>
+  <text class="title" x="125" y="766" text-anchor="middle">External apps</text>
+  <text class="sub" x="125" y="784" text-anchor="middle">approved conditions</text>
+
+  <!-- ===== OpenShift workloads ===== -->
+  <rect class="box" x="290" y="375" width="240" height="70" fill="#fdf6d8" stroke="#c9a227"/>
+  <text class="title" x="410" y="404" text-anchor="middle">condition-web</text>
+  <text class="sub" x="410" y="424" text-anchor="middle">React app</text>
+
+  <rect class="box" x="290" y="505" width="240" height="100" fill="#fdebd8" stroke="#d9822b"/>
+  <text class="title" x="410" y="537" text-anchor="middle">condition-api</text>
+  <text class="sub" x="410" y="559" text-anchor="middle">Flask REST API</text>
+  <text class="sub" x="410" y="577" text-anchor="middle">JWT + app roles</text>
+
+  <rect class="box" x="650" y="505" width="240" height="100" fill="#e3f4e6" stroke="#3f9a54"/>
+  <text class="title" x="770" y="531" text-anchor="middle">PostgreSQL (Patroni)</text>
+  <text class="sub" x="770" y="551" text-anchor="middle">conditions (draft + approved),</text>
+  <text class="sub" x="770" y="567" text-anchor="middle">reports, extraction results etc</text>
+  <text class="sub" x="770" y="590" text-anchor="middle" font-style="italic">no Route: in-cluster only</text>
+
+  <rect class="box" x="650" y="690" width="240" height="100" fill="#e6e0f3" stroke="#7d5ba6"/>
+  <text class="title" x="770" y="716" text-anchor="middle">condition-cron</text>
+  <text class="sub" x="770" y="736" text-anchor="middle">runs every 30 min</text>
+  <text class="sub" x="770" y="752" text-anchor="middle">extracts conditions from PDFs</text>
+  <text class="sub" x="770" y="775" text-anchor="middle" font-style="italic">no inbound traffic</text>
+
+  <rect class="box" x="505" y="680" width="120" height="100" fill="#f1eff8" stroke="#8a7fb0"/>
+  <text class="title" x="565" y="714" text-anchor="middle">EPIC cron</text>
+  <text class="sub" x="565" y="736" text-anchor="middle">project and</text>
+  <text class="sub" x="565" y="752" text-anchor="middle">document sync</text>
+
+  <!-- ===== DocGen ===== -->
+  <rect class="box" x="280" y="900" width="220" height="58" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="390" y="924" text-anchor="middle">DocGen</text>
+  <text class="sub" x="390" y="944" text-anchor="middle">renders conditions as PDF</text>
+
+  <!-- ===== EPIC applications ===== -->
+  <rect class="box" x="580" y="900" width="240" height="58" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="700" y="924" text-anchor="middle">EPIC.track</text>
+  <text class="sub" x="700" y="944" text-anchor="middle">project details</text>
+
+  <rect class="box" x="850" y="900" width="240" height="58" fill="#eef2f7" stroke="#7b8794"/>
+  <text class="title" x="970" y="924" text-anchor="middle">EPIC.public (Eagle)</text>
+  <text class="sub" x="970" y="944" text-anchor="middle">document records</text>
+
+  <!-- ===== Azure ===== -->
+  <rect class="box" x="1200" y="600" width="400" height="70" fill="#e1effb" stroke="#0078d4"/>
+  <text class="title" x="1400" y="629" text-anchor="middle">Azure OpenAI (GPT-4o)</text>
+  <text class="sub" x="1400" y="650" text-anchor="middle">public network access disabled</text>
+
+  <rect class="box" x="1200" y="720" width="400" height="70" fill="#e1effb" stroke="#0078d4"/>
+  <text class="title" x="1400" y="749" text-anchor="middle">condition-extractor (App Service)</text>
+  <text class="sub" x="1400" y="770" text-anchor="middle">authenticated through API key</text>
+
+  <!-- ===== Flows ===== -->
+  <!-- 1 browser -> web -->
+  <path class="edge" d="M210,410 L288,410"/>
+  <g class="b"><circle cx="245" cy="410" r="11"/><text x="245" y="410">1</text></g>
+
+  <!-- 2 browser <-> Keycloak -->
+  <path class="edge2" d="M90,358 L90,216"/>
+  <g class="b"><circle cx="90" cy="280" r="11"/><text x="90" y="280">2</text></g>
+
+  <!-- 3 browser -> api -->
+  <path class="edge" d="M210,545 L288,545"/>
+  <g class="b"><circle cx="245" cy="545" r="11"/><text x="245" y="545">3</text></g>
+
+  <!-- 4 browser -> EPIC.document -->
+  <path class="edge" d="M165,360 L165,280 L665,280 L665,216"/>
+  <g class="b"><circle cx="560" cy="280" r="11"/><text x="560" y="280">4</text></g>
+
+  <!-- 5 browser <-> object storage (presigned PUT/GET) -->
+  <path class="edge2" d="M200,358 L200,298 L880,298 L880,216"/>
+  <g class="b"><circle cx="780" cy="298" r="11"/><text x="780" y="298">5</text></g>
+
+  <!-- 6 browser -> EPIC.centre -->
+  <path class="edge" d="M130,360 L130,262 L405,262 L405,216"/>
+  <g class="b"><circle cx="300" cy="262" r="11"/><text x="300" y="262">6</text></g>
+
+  <!-- 7 api <-> PostgreSQL -->
+  <path class="edge2" d="M530,555 L648,555"/>
+  <g class="b"><circle cx="590" cy="555" r="11"/><text x="590" y="555">7</text></g>
+
+  <!-- 8 api -> DocGen -->
+  <path class="edge" d="M470,605 L470,898"/>
+  <g class="b"><circle cx="470" cy="760" r="11"/><text x="470" y="760">8</text></g>
+
+  <!-- 9 consumers -> api -->
+  <path class="edge" d="M230,731 L360,731 L360,607"/>
+  <g class="b"><circle cx="300" cy="731" r="11"/><text x="300" y="731">9</text></g>
+
+  <!-- 10 cron <-> PostgreSQL -->
+  <path class="edge2" d="M770,688 L770,607"/>
+  <g class="b"><circle cx="770" cy="648" r="11"/><text x="770" y="648">10</text></g>
+
+  <!-- 11 cron -> object storage -->
+  <path class="edge" d="M890,715 L1050,715 L1050,216"/>
+  <g class="b"><circle cx="1050" cy="460" r="11"/><text x="1050" y="460">11</text></g>
+
+  <!-- 12 cron -> extractor (leaves BC Gov) -->
+  <path class="edge" d="M890,755 L1198,755"/>
+  <g class="b"><circle cx="1000" cy="755" r="11"/><text x="1000" y="755">12</text></g>
+
+  <!-- EPIC cron -> PostgreSQL (writes the synced projects and documents; part of flows 15 and 16) -->
+  <path class="edge" d="M575,680 L575,645 L700,645 L700,607"/>
+
+  <!-- 15 EPIC cron -> EPIC.track (project details) -->
+  <path class="edge" d="M600,780 L600,898"/>
+  <g class="b"><circle cx="600" cy="852" r="11"/><text x="600" y="852">15</text></g>
+
+  <!-- 16 EPIC cron -> EPIC.public (document records) -->
+  <path class="edge" d="M615,780 L615,834 L970,834 L970,898"/>
+  <g class="b"><circle cx="800" cy="834" r="11"/><text x="800" y="834">16</text></g>
+
+  <!-- 13 extractor <-> Azure OpenAI -->
+  <path class="edge2" d="M1400,718 L1400,672"/>
+  <g class="b"><circle cx="1428" cy="695" r="11"/><text x="1428" y="695">13</text></g>
+
+</svg>
