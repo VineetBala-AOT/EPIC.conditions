@@ -67,3 +67,31 @@ def test_phase_enum_in_tool_definition_comes_from_the_table(monkeypatch):
     schedule = (captured["tools"][0]["function"]["parameters"]["properties"]["reports"]
                 ["items"]["properties"]["submission_schedule"]["items"]["properties"])
     assert schedule["phase"]["enum"] == ["Phase A", "Phase B"]
+    # The chronological sequence in the prompt is built from the same list.
+    assert "phase sequence is: Phase A, Phase B." in schedule["phase"]["description"]
+
+
+def test_prompt_sequence_skips_any_phase_and_keeps_table_order(monkeypatch):
+    """'Any Phase as Required' is not a point in time, so it isn't in the sequence."""
+    captured = {}
+
+    class _Completions:
+        def create(self, **kwargs):
+            captured["tools"] = kwargs["tools"]
+            raise RuntimeError("stop after capturing the request")
+
+    class _Client:
+        chat = type("Chat", (), {"completions": _Completions()})()
+
+    monkeypatch.setattr(reports, "get_openai_client", lambda: _Client())
+    phases = ["Any Phase as Required", "Construction", "Commissioning", "Operations"]
+
+    try:
+        reports.extract_report_info_using_gpt("text", phases)
+    except RuntimeError:
+        pass
+
+    description = (captured["tools"][0]["function"]["parameters"]["properties"]["reports"]
+                   ["items"]["properties"]["submission_schedule"]["items"]["properties"]
+                   ["phase"]["description"])
+    assert "phase sequence is: Construction, Commissioning, Operations." in description

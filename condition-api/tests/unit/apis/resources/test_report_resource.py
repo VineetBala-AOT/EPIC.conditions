@@ -16,13 +16,16 @@ from tests.utilities.factory_utils import (
 
 PHASES_URL = "/api/reports/phases"
 
-# Seeded by migration c6d7e8f9a0b1, in chronological order.
+# Seeded by migrations c6d7e8f9a0b1 and d7e8f9a0b1c2, in chronological order.
 SEEDED_PHASES = [
     "Any Phase as Required",
     "Post-Issuance",
     "Pre-Construction",
     "Construction",
+    "Commissioning",
     "Operations",
+    "Care and Maintenance",
+    "Decommissioning",
     "Closure",
     "Post-Closure",
 ]
