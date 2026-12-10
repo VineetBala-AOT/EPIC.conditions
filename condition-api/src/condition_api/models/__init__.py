@@ -28,6 +28,7 @@ from .document_type_category import DocumentTypeCategory
 from .iem_terms import IEMTerms
 from .management_plan import ManagementPlan
 from .report import Report
+from .report_phase import ReportPhase
 from .report_submission import ReportSubmission
 from .project import Project
 from .staff_user import StaffUser

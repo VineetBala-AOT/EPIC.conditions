@@ -89,3 +89,7 @@ class ConditionType(Enum):
 # until then it rolls up as "Data Entry Required". Kept here as the single source of
 # truth so extraction/import and status roll-up stay in sync.
 MANAGEMENT_PLAN_ASSOCIATED_REPORT_TYPE = "Management Plan Associated Report"
+
+# Phase used when a report submission is created without one. Must be an
+# active row in the condition.report_phases table (the source of truth for phases).
+DEFAULT_REPORT_PHASE = "Any Phase as Required"

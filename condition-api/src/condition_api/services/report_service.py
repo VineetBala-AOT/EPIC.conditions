@@ -4,8 +4,22 @@ from condition_api.models.condition import Condition
 from condition_api.models.db import db
 from condition_api.models.management_plan import ManagementPlan
 from condition_api.models.report import Report
+from condition_api.models.report_phase import ReportPhase
 from condition_api.models.report_submission import ReportSubmission
 from condition_api.services.condition_approval_service import ConditionApprovalService
+from condition_api.utils.enums import DEFAULT_REPORT_PHASE
+
+
+def validate_report_phases(phases):
+    """Raise ValueError if any phase is not an active report phase.
+
+    The database foreign key would reject an unknown phase anyway; checking first
+    turns that into a clear 400 instead of an IntegrityError (500).
+    """
+    active = ReportPhase.get_active_names()
+    unknown = sorted({p for p in phases if p not in active}, key=str)
+    if unknown:
+        raise ValueError(f"Unknown report phase(s): {', '.join(map(str, unknown))}")
 
 
 def _serialize_submission_external(submission, plan_by_id):
@@ -69,6 +83,14 @@ class ReportService:
     """Service for managing report related operations."""
 
     @staticmethod
+    def get_report_phases():
+        """Return the names of the active report phases, in chronological order, for external consumers.
+
+        Each name is the exact value used in report submissions' `phase` field.
+        """
+        return [phase.name for phase in ReportPhase.get_active()]
+
+    @staticmethod
     def get_reports_by_condition(condition_id):
         """Fetch all reports with submissions for a condition."""
         reports = Report.get_by_condition_id(condition_id)
@@ -129,6 +151,12 @@ class ReportService:
     @staticmethod
     def create_report(condition_id, payload):
         """Create a report and its initial submissions."""
+        validate_report_phases(
+            phase
+            for sub_data in payload.get('submissions', [])
+            for phase in (sub_data.get('phases') or [sub_data.get('phase', DEFAULT_REPORT_PHASE)])
+        )
+
         report = Report(
             condition_id=condition_id,
             report_type=payload.get('report_type', ''),
@@ -142,7 +170,7 @@ class ReportService:
         report_title = payload.get('report_title')
 
         for sub_data in payload.get('submissions', []):
-            phases = sub_data.get('phases') or [sub_data.get('phase', 'Any Phase as Required')]
+            phases = sub_data.get('phases') or [sub_data.get('phase', DEFAULT_REPORT_PHASE)]
             for phase in phases:
                 db.session.add(ReportSubmission(
                     report_id=report.id,
@@ -206,6 +234,11 @@ class ReportService:
         if not submission:
             raise ValueError("Report submission not found.")
 
+        # Only check a phase that is actually changing, so editing other fields of a
+        # submission that still has a (now inactive) legacy phase keeps working.
+        if 'phase' in payload and payload['phase'] != submission.phase:
+            validate_report_phases([payload['phase']])
+
         for field in ['phase', 'frequency', 'timing', 'condition_subsection', 'report_submission_type',
                       'is_approved', 'linked_management_plan_id', 'report_title']:
             if field in payload:
@@ -226,7 +259,8 @@ class ReportService:
         if not report:
             raise ValueError("Report not found.")
 
-        phases = payload.get('phases') or [payload.get('phase', 'Any Phase as Required')]
+        phases = payload.get('phases') or [payload.get('phase', DEFAULT_REPORT_PHASE)]
+        validate_report_phases(phases)
         new_submissions = []
         for phase in phases:
             sub = ReportSubmission(

@@ -24,6 +24,23 @@ submission_model = ApiHelper.convert_ma_schema_to_restx_model(
 
 
 @cors_preflight("OPTIONS, GET")
+@API.route("/phases", methods=["GET", "OPTIONS"])
+class ReportPhaseListResource(Resource):
+    """Resource for the reference list of report phases, for external consumers."""
+
+    @staticmethod
+    @ApiHelper.swagger_decorators(API, endpoint_description="Get all report phases")
+    @API.response(code=HTTPStatus.OK, description="Report phases in chronological order")
+    @API.response(HTTPStatus.UNAUTHORIZED, "Missing or invalid token")
+    @cross_origin(origins=allowedorigins())
+    # External applications call this with their own service-account token.
+    @auth.require
+    def get():
+        """Fetch all report phases."""
+        return {"phases": ReportService.get_report_phases()}, HTTPStatus.OK
+
+
+@cors_preflight("OPTIONS, GET")
 @API.route("/project/<string:project_id>", methods=["GET", "OPTIONS"])
 class ProjectReportListResource(Resource):
     """Resource for fetching all approved reports for a project, for external consumers."""
@@ -31,8 +48,10 @@ class ProjectReportListResource(Resource):
     @staticmethod
     @ApiHelper.swagger_decorators(API, endpoint_description="Get approved reports for a project")
     @API.response(HTTPStatus.BAD_REQUEST, "Bad Request")
-    @auth.optional
+    @API.response(HTTPStatus.UNAUTHORIZED, "Missing or invalid token")
     @cross_origin(origins=allowedorigins())
+    # External applications call this with their own service-account token.
+    @auth.require
     def get(project_id):
         """Fetch all approved reports, with submissions, for a project."""
         try:
