@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1200" viewBox="0 0 1660 1200" font-family="Segoe UI, Arial, sans-serif">
+  <!--
+    "How it works" diagram for EPIC.conditions, shown in docs/README.md.
+    Edit this file directly; there is no separate PNG to re-render.
+  -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4a5a"/>
+    </marker>
+    <style>
+      .lane { stroke: none; }
+      .lane-title { font-size: 15px; font-weight: 700; fill: #ffffff; }
+      .box { stroke-width: 1.5; rx: 8; }
+      .title { font-size: 14.5px; font-weight: 700; fill: #1f2933; }
+      .sub { font-size: 12.5px; fill: #3e4c59; }
+      .edge { fill: none; stroke: #3b4a5a; stroke-width: 1.7; marker-end: url(#arrow); }
+      .elabel { font-size: 11.5px; fill: #24303c; font-style: italic; }
+      .halo { paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+      .chip { rx: 3; stroke-width: 1; }
+      .chipt { font-size: 11.5px; fill: #1f2933; }
+    </style>
+  </defs>
+
+  <rect width="1660" height="1200" fill="#ffffff"/>
+
+  <!-- Heading -->
+  <text x="40" y="44" font-size="24" font-weight="700" fill="#1f2933">Condition Repository – How it works</text>
+  <text x="40" y="68" font-size="13" fill="#4a5563">From a certificate PDF to confirmed conditions that other EPIC applications can use</text>
+
+  <!-- ===== Lanes ===== -->
+  <rect class="lane" x="40" y="96" width="360" height="1050" fill="#fffaeb"/>
+  <rect x="40" y="96" width="360" height="34" fill="#c9a227"/>
+  <text class="lane-title" x="220" y="119" text-anchor="middle">EAO Staff · condition-web</text>
+
+  <rect class="lane" x="430" y="96" width="360" height="1050" fill="#fff5eb"/>
+  <rect x="430" y="96" width="360" height="34" fill="#d9822b"/>
+  <text class="lane-title" x="610" y="119" text-anchor="middle">condition-api · PostgreSQL</text>
+
+  <rect class="lane" x="820" y="96" width="360" height="1050" fill="#f5f1fa"/>
+  <rect x="820" y="96" width="360" height="34" fill="#7d5ba6"/>
+  <text class="lane-title" x="1000" y="119" text-anchor="middle">condition-cron · Azure OpenAI</text>
+
+  <rect class="lane" x="1210" y="96" width="410" height="1050" fill="#f0f8f2"/>
+  <rect x="1210" y="96" width="410" height="34" fill="#3f9a54"/>
+  <text class="lane-title" x="1415" y="119" text-anchor="middle">Consumers · reference</text>
+
+  <!-- ===== Steps ===== -->
+  <!-- 1 -->
+  <rect class="box" x="60" y="160" width="320" height="96" fill="#fdf6d8" stroke="#c9a227"/>
+  <text class="title" x="76" y="184">1. Pick the document</text>
+  <text class="sub" x="76" y="205">Choose a project and its certificate /</text>
+  <text class="sub" x="76" y="222">amendment / order and upload the PDF.</text>
+  <text class="sub" x="76" y="239">PDF is stored in S3 via EPIC.document.</text>
+
+  <!-- 2 -->
+  <rect class="box" x="450" y="160" width="320" height="96" fill="#fdebd8" stroke="#d9822b"/>
+  <text class="title" x="466" y="184">2. Extraction request queued</text>
+  <text class="sub" x="466" y="205">Row added to extraction_requests</text>
+  <text class="sub" x="466" y="222">status: pending</text>
+  <text class="sub" x="466" y="239">UI shows queue position and wait estimate.</text>
+
+  <!-- 3 -->
+  <rect class="box" x="840" y="296" width="320" height="88" fill="#e6e0f3" stroke="#7d5ba6"/>
+  <text class="title" x="856" y="320">3. Cron picks up the request</text>
+  <text class="sub" x="856" y="341">Runs every 30 min, oldest request first.</text>
+  <text class="sub" x="856" y="358">status: processing</text>
+
+  <!-- 4 -->
+  <rect class="box" x="840" y="420" width="320" height="96" fill="#e6e0f3" stroke="#7d5ba6"/>
+  <text class="title" x="856" y="444">4. Download and classify</text>
+  <text class="sub" x="856" y="465">Reads the PDF from S3 and its text.</text>
+  <text class="sub" x="856" y="482">Detects layout: numbered, table, bulleted…</text>
+  <text class="sub" x="856" y="499">Not a conditions document → unsupported.</text>
+
+  <!-- 5 -->
+  <rect class="box" x="840" y="552" width="320" height="84" fill="#e6e0f3" stroke="#7d5ba6"/>
+  <text class="title" x="856" y="576">5. Extract conditions</text>
+  <text class="sub" x="856" y="597">GPT-4o through condition-extractor</text>
+  <text class="sub" x="856" y="614">(Azure OpenAI); page-chunked for long docs.</text>
+
+  <!-- 6 -->
+  <rect class="box" x="840" y="672" width="320" height="100" fill="#e6e0f3" stroke="#7d5ba6"/>
+  <text class="title" x="856" y="696">6. Enrich each condition</text>
+  <text class="sub" x="856" y="717">Clauses / subconditions</text>
+  <text class="sub" x="856" y="734">Management plans (incl. IEM requirements)</text>
+  <text class="sub" x="856" y="751">Report submissions and schedules · First Nations</text>
+
+  <!-- 7 -->
+  <rect class="box" x="450" y="808" width="320" height="84" fill="#fdebd8" stroke="#d9822b"/>
+  <text class="title" x="466" y="832">7. Result saved for review</text>
+  <text class="sub" x="466" y="853">JSON stored in extracted_data</text>
+  <text class="sub" x="466" y="870">status: completed · unsupported · failed</text>
+
+  <!-- 8 -->
+  <rect class="box" x="60" y="808" width="320" height="84" fill="#fdf6d8" stroke="#c9a227"/>
+  <text class="title" x="76" y="832">8. Staff review the preview</text>
+  <text class="sub" x="76" y="853">Import it, or reject it (status: rejected).</text>
+  <text class="sub" x="76" y="870">Failed / unsupported → enter manually.</text>
+
+  <!-- 9 -->
+  <rect class="box" x="450" y="930" width="320" height="84" fill="#fdebd8" stroke="#d9822b"/>
+  <text class="title" x="466" y="954">9. Import into condition tables</text>
+  <text class="sub" x="466" y="975">Conditions, clauses, attributes, plans,</text>
+  <text class="sub" x="466" y="992">IEM terms and reports created · imported</text>
+
+  <!-- 10 -->
+  <rect class="box" x="60" y="1050" width="320" height="80" fill="#fdf6d8" stroke="#c9a227"/>
+  <text class="title" x="76" y="1074">10. Edit and confirm</text>
+  <text class="sub" x="76" y="1095">Condition info · topic tags · attributes</text>
+  <text class="sub" x="76" y="1112">(management plans, IEM terms, reports)</text>
+
+  <!-- 11 -->
+  <rect class="box" x="1230" y="1050" width="370" height="80" fill="#e3f4e6" stroke="#3f9a54"/>
+  <text class="title" x="1246" y="1074">11. Used by other applications</text>
+  <text class="sub" x="1246" y="1095">Consolidated conditions API → external applications</text>
+
+  <!-- ===== Edges ===== -->
+  <path class="edge" d="M380,208 L448,208"/>
+  <path class="edge" d="M610,256 L610,340 L838,340"/>
+  <text class="elabel halo" x="624" y="332">polled from the database</text>
+  <path class="edge" d="M1000,384 L1000,418"/>
+  <path class="edge" d="M1000,516 L1000,550"/>
+  <path class="edge" d="M1000,636 L1000,670"/>
+  <path class="edge" d="M1000,772 L1000,850 L772,850"/>
+  <path class="edge" d="M450,850 L382,850"/>
+  <path class="edge" d="M380,878 L415,878 L415,972 L448,972"/>
+  <text class="elabel halo" x="409" y="928" text-anchor="end">Import</text>
+  <path class="edge" d="M450,1000 L220,1000 L220,1048"/>
+  <path class="edge" d="M380,1100 L1228,1100"/>
+  <text class="elabel halo" x="800" y="1092">once confirmed, conditions are available to consumers</text>
+
+  <!-- ===== Reference panel ===== -->
+  <rect x="1230" y="160" width="370" height="300" rx="8" fill="#ffffff" stroke="#9fd3ad"/>
+  <text class="title" x="1246" y="186">Extraction request statuses</text>
+  <rect class="chip" x="1246" y="200" width="92" height="22" fill="#eef2f7" stroke="#9aa5b1"/><text class="chipt" x="1292" y="215" text-anchor="middle">pending</text>
+  <text class="sub" x="1350" y="216">queued after upload</text>
+  <rect class="chip" x="1246" y="230" width="92" height="22" fill="#e6e0f3" stroke="#7d5ba6"/><text class="chipt" x="1292" y="245" text-anchor="middle">processing</text>
+  <text class="sub" x="1350" y="246">cron is extracting</text>
+  <rect class="chip" x="1246" y="260" width="92" height="22" fill="#e3f4e6" stroke="#3f9a54"/><text class="chipt" x="1292" y="275" text-anchor="middle">completed</text>
+  <text class="sub" x="1350" y="276">ready for staff review</text>
+  <rect class="chip" x="1246" y="290" width="92" height="22" fill="#fef1d8" stroke="#f8bb47"/><text class="chipt" x="1292" y="305" text-anchor="middle">unsupported</text>
+  <text class="sub" x="1350" y="306">not a conditions document</text>
+  <rect class="chip" x="1246" y="320" width="92" height="22" fill="#f4e1e2" stroke="#ce3e39"/><text class="chipt" x="1292" y="335" text-anchor="middle">failed</text>
+  <text class="sub" x="1350" y="336">error saved; enter manually</text>
+  <rect class="chip" x="1246" y="350" width="92" height="22" fill="#e1effb" stroke="#0078d4"/><text class="chipt" x="1292" y="365" text-anchor="middle">imported</text>
+  <text class="sub" x="1350" y="366">copied into condition tables</text>
+  <rect class="chip" x="1246" y="380" width="92" height="22" fill="#eef2f7" stroke="#9aa5b1"/><text class="chipt" x="1292" y="395" text-anchor="middle">rejected</text>
+  <text class="sub" x="1350" y="396">discarded by staff</text>
+  <text class="sub" x="1246" y="432" font-style="italic">PDFs are never deleted from S3; the status</text>
+  <text class="sub" x="1246" y="448" font-style="italic">column is the only processing state.</text>
+
+  <rect x="1230" y="490" width="370" height="200" rx="8" fill="#ffffff" stroke="#9fd3ad"/>
+  <text class="title" x="1246" y="516">Condition status badge (step 10)</text>
+  <rect class="chip" x="1246" y="532" width="150" height="22" fill="#f4e1e2" stroke="#ce3e39"/><text class="chipt" x="1321" y="547" text-anchor="middle">Data Entry Required</text>
+  <text class="sub" x="1408" y="548">a package has no data</text>
+  <rect class="chip" x="1246" y="564" width="150" height="22" fill="#fef1d8" stroke="#f8bb47"/><text class="chipt" x="1321" y="579" text-anchor="middle">Awaiting Confirmation</text>
+  <text class="sub" x="1408" y="580">data entered, not confirmed</text>
+  <rect class="chip" x="1246" y="596" width="150" height="22" fill="#f6fff8" stroke="#42814a"/><text class="chipt" x="1321" y="611" text-anchor="middle">Confirmed</text>
+  <text class="sub" x="1408" y="612">info, tags and attributes</text>
+  <text class="sub" x="1246" y="646">The lowest status of its parts wins, and it rolls</text>
+  <text class="sub" x="1246" y="663">up to the document, category and project.</text>
+
+  <rect x="1230" y="720" width="370" height="130" rx="8" fill="#ffffff" stroke="#9fd3ad"/>
+  <text class="title" x="1246" y="746">Other ways data gets in</text>
+  <text class="sub" x="1246" y="768">• Staff create or amend conditions manually</text>
+  <text class="sub" x="1246" y="786">  in condition-web.</text>
+  <text class="sub" x="1246" y="808">• The EPIC cron syncs projects from EPIC.track</text>
+  <text class="sub" x="1246" y="826">  and document records from EPIC.public (Eagle).</text>
+
+</svg>
