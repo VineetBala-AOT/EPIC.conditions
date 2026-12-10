@@ -21,7 +21,10 @@ All services have 2 defaults sets of endpoints:
 That are used to expose operational health information about the service, and meta information.
 """
 
-from flask import Blueprint
+from http import HTTPStatus
+
+from flask import Blueprint, current_app
+from flask_jwt_oidc.exceptions import AuthError
 
 from .amendment import API as AMENDMENT_API
 from .extraction_request import API as EXTRACTION_REQUEST_API
@@ -46,6 +49,30 @@ URL_PREFIX = '/api/'
 API_BLUEPRINT = Blueprint('API', __name__, url_prefix=URL_PREFIX)
 OPS_BLUEPRINT = Blueprint("API_OPS", __name__, url_prefix="/ops")
 
+
+def handle_auth_error(err):
+    """Return a missing/invalid token or missing role as 401/403 with a clear message.
+
+    The auth decorators raise AuthError before the endpoint runs. Flask-RESTX
+    handles errors from its own routes before Flask's app-level error handlers,
+    so without this handler on each Api the error became a 500 in deployed
+    environments.
+    """
+    status = getattr(err, "status_code", None) or HTTPStatus.UNAUTHORIZED
+    error = getattr(err, "error", None) or {}
+    code = error.get("code", "unauthorized") if isinstance(error, dict) else "unauthorized"
+    description = error.get("description") if isinstance(error, dict) else None
+    if not description:
+        description = (
+            "You do not have permission to access this resource."
+            if status == HTTPStatus.FORBIDDEN
+            else "A valid access token is required to access this resource."
+        )
+    current_app.logger.info("Auth failure (%s, %s): %s", status, code, description)
+    headers = {"WWW-Authenticate": "Bearer"} if status == HTTPStatus.UNAUTHORIZED else {}
+    return {"message": description, "code": code}, status, headers
+
+
 API_OPS = Api(
     OPS_BLUEPRINT,
     title="Service OPS API",
@@ -54,6 +81,7 @@ API_OPS = Api(
 )
 
 API_OPS.add_namespace(OPS_API, path="/")
+API_OPS.errorhandler(AuthError)(handle_auth_error)
 
 API = Api(
     API_BLUEPRINT,
@@ -63,6 +91,7 @@ API = Api(
 )
 
 # HANDLER = ExceptionHandler(API)
+API.errorhandler(AuthError)(handle_auth_error)
 
 API.add_namespace(AMENDMENT_API)
 API.add_namespace(EXTRACTION_REQUEST_API)

@@ -182,6 +182,33 @@ def mark_unsupported(request_id: int, reason: str, eligibility: dict) -> None:
     )
 
 
+def get_active_report_phases() -> list[str]:
+    """Return the active report phase names, in chronological order.
+
+    condition.report_phases (owned by condition-api) is the single source of
+    report phases. The extracted phases must be one of these, or condition-api
+    rejects them when the extraction is imported.
+    """
+    conn, cur = _get_connection()
+    try:
+        cur.execute(
+            """
+            SELECT name
+            FROM condition.report_phases
+            WHERE is_active = true
+            ORDER BY sort_order
+            """
+        )
+        phases = [row[0] for row in cur.fetchall()]
+    finally:
+        cur.close()
+        conn.close()
+
+    if not phases:
+        raise RuntimeError("No active report phases found in condition.report_phases.")
+    return phases
+
+
 def save_extraction_result(request_id: int, extracted_data: dict) -> None:
     """Save parsed extraction JSON and mark the request completed."""
     _update_extraction_request_state(request_id, 'completed', extracted_data=extracted_data)
