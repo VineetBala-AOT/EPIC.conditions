@@ -67,7 +67,7 @@ export const SELECT_OPTIONS = {
     { value: "Acceptance", label: "Acceptance" },
     { value: "Review", label: "Review" },
     { value: "Satisfaction", label: "Satisfaction" },
-    ...(AppConfig.enableNewSubmitFlow ? [{ value: "N/A", label: "N/A" }] : []),
+    ...(AppConfig.enableNewSubmitFlow ? [{ value: "Provide", label: "Provide" }] : []),
   ],
   [CONDITION_KEYS.MILESTONES_RELATED_TO_PLAN_SUBMISSION]: [
     { value: "Pre-Construction", label: "Pre-Construction" },
